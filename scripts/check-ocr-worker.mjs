@@ -27,7 +27,7 @@ const ENTRY = /^turbopack-worker-.+\.js$/;
 const DIAGNOSTIC_LINES = 50;
 const SEARCH_DEPTH = 6;
 
-const rel = (p) => path.relative(root, p) || ".";
+const rel = (p) => path.relative(root, p).split(path.sep).join("/") || ".";
 function fail(message) {
   console.error(`[check-ocr-worker] ${message}`);
   process.exit(1);

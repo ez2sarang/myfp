@@ -8,6 +8,8 @@
 // 허용 목록: 줄에 `scan-public: allow` 주석이 있으면 그 줄은 건너뛴다(가짜 예시 값에만 쓴다).
 import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
+import { basename } from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const RULES = [
   { name: "private-key", re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/ },
@@ -67,7 +69,7 @@ function main() {
 
   // .env 파일이 추적되면 안 된다 (.env.example 만 허용)
   for (const f of files) {
-    const base = f.split("/").pop() ?? f;
+    const base = basename(f);
     if (/^\.env(\..+)?$/.test(base) && base !== ".env.example") problems.push(`${f}: tracked-env-file`);
   }
 
@@ -92,4 +94,4 @@ function main() {
   console.log(`공개 저장소 검사 통과: 파일 ${files.length}개`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

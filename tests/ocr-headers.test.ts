@@ -2,7 +2,7 @@
 // /ocr/* 자산은 불변 캐시, 그 밖의 경로는 헤더가 그대로다. 워커 진입 파일 경로가 "업로드 화면 밖 헤더 불변"의 유일한 예외다.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -146,12 +146,12 @@ function checkRoot(files: Record<string, string>, vercel: boolean, { env = {}, l
   const dir = mkdtempSync(path.join(tmpdir(), "myfp-ocr-root-"));
   try {
     for (const [rel, body] of Object.entries(files)) {
-      spawnSync("mkdir", ["-p", path.dirname(path.join(dir, rel))]);
+      mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
       writeFileSync(path.join(dir, rel), body);
     }
     for (const [link, target] of Object.entries(links)) {
-      spawnSync("mkdir", ["-p", path.dirname(path.join(dir, link))]);
-      symlinkSync(path.join(dir, target), path.join(dir, link));
+      mkdirSync(path.dirname(path.join(dir, link)), { recursive: true });
+      symlinkSync(path.join(dir, target), path.join(dir, link), process.platform === "win32" ? "junction" : "dir");
     }
     return run([`--root=${dir}`], { VERCEL: vercel ? "1" : undefined, ...env });
   } finally {
@@ -164,13 +164,13 @@ function checkWorker(files: Record<string, string> | null, srcFiles?: Record<str
   try {
     const chunks = path.join(dir, "chunks");
     if (files) {
-      spawnSync("mkdir", [chunks]);
+      mkdirSync(chunks);
       for (const [name, body] of Object.entries(files)) writeFileSync(path.join(chunks, name), body);
     }
     const args = [path.join(root, "scripts/check-ocr-worker.mjs"), chunks];
     if (srcFiles) {
       const src = path.join(dir, "src");
-      spawnSync("mkdir", [src]);
+      mkdirSync(src);
       for (const [name, body] of Object.entries(srcFiles)) writeFileSync(path.join(src, name), body);
       args.push(src);
     }
@@ -284,7 +284,7 @@ test("환경변수로는 산출물 위치를 바꿀 수 없다(CHECK_OCR_ROOT �
   const built = mkdtempSync(path.join(tmpdir(), "myfp-ocr-built-"));
   try {
     for (const [rel, body] of Object.entries(builtChunks(".next/static/chunks"))) {
-      spawnSync("mkdir", ["-p", path.dirname(path.join(built, rel))]);
+      mkdirSync(path.dirname(path.join(built, rel)), { recursive: true });
       writeFileSync(path.join(built, rel), body);
     }
     const env = { CHECK_OCR_ROOT: built, NEXT_ADAPTER_PATH: path.join(built, "adapter.mjs") };
@@ -319,8 +319,11 @@ test("불변 자산 재현 어댑터는 build:vercel-like 에만: 운영 build �
   }
   assert.doesNotMatch(readFileSync(path.join(root, "next.config.ts"), "utf8"), /adapterPath|immutable-assets-adapter/);
   const like = pkg.scripts["build:vercel-like"] ?? "";
-  assert.match(like, /NEXT_ADAPTER_PATH="\$PWD\/scripts\/dev\/immutable-assets-adapter\.mjs" next build/);
-  const order = ["node scripts/copy-ort.mjs", "next build", "node scripts/check-ocr-worker.mjs"].map((step) => like.indexOf(step));
+  const wrapper = readFileSync(path.join(root, "scripts/dev/build-vercel-like.mjs"), "utf8");
+  assert.match(wrapper, /immutable-assets-adapter\.mjs/);
+  assert.match(wrapper, /NEXT_ADAPTER_PATH: adapter/);
+  assert.match(wrapper, /\[next, "build"\]/);
+  const order = ["node scripts/copy-ort.mjs", "node scripts/dev/build-vercel-like.mjs", "node scripts/check-ocr-worker.mjs"].map((step) => like.indexOf(step));
   assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1]!)), JSON.stringify(order));
   // 운영 build 도 같은 세 단계
   const build = pkg.scripts.build ?? "";
