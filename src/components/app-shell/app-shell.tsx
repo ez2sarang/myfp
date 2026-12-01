@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, LayoutDashboard, Link2, LogOut, Settings, ShieldCheck, Users, Wallet } from "lucide-react";
+import { CalendarClock, LayoutDashboard, Link2, LogOut, Settings, ShieldCheck, ShoppingBag, Users, Wallet } from "lucide-react";
 import { signOutAction } from "@/components/auth/actions";
 import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ export const APP_NAV = [
   { href: "/app", label: "대시보드", exact: true },
   { href: "/app/fixed", label: "고정지출" },
   { href: "/app/assets", label: "자산·부채" },
+  { href: "/app/purchases", label: "구매내역" },
   { href: "/app/household", label: "함께 보기" },
   { href: "/app/share", label: "공유 링크" },
   { href: "/app/settings", label: "설정" },
@@ -21,6 +22,7 @@ const NAV_ICONS: Record<(typeof APP_NAV)[number]["href"], React.ReactNode> = {
   "/app": <LayoutDashboard strokeWidth={1.9} />,
   "/app/fixed": <CalendarClock strokeWidth={1.9} />,
   "/app/assets": <Wallet strokeWidth={1.9} />,
+  "/app/purchases": <ShoppingBag strokeWidth={1.9} />,
   "/app/household": <Users strokeWidth={1.9} />,
   "/app/share": <Link2 strokeWidth={1.9} />,
   "/app/settings": <Settings strokeWidth={1.9} />,
@@ -79,7 +81,7 @@ export function AppShell({
         {showNav ? (
           <nav aria-label="주 메뉴" className="wrap hidden h-11 items-stretch gap-1 overflow-x-auto sm:flex">
             {APP_NAV.map((item) => (
-              <NavLink key={item.href} href={item.href} exact={"exact" in item ? item.exact : false} icon={NAV_ICONS[item.href]}>
+              <NavLink key={item.href} href={item.href} exact={"exact" in item ? item.exact : false} icon={NAV_ICONS[item.href]} documentNavigation={item.href === "/app/purchases"}>
                 {item.label}
               </NavLink>
             ))}
@@ -107,8 +109,8 @@ export function AppShell({
         >
           <ul className="mx-auto flex h-[var(--tabbar-h)] max-w-lg items-stretch px-1">
             {APP_NAV.map((item) => (
-              <li key={item.href} className="flex flex-1">
-                <NavLink href={item.href} exact={"exact" in item ? item.exact : false} variant="bottom" icon={NAV_ICONS[item.href]}>
+              <li key={item.href} className="flex min-w-0 flex-1">
+                <NavLink href={item.href} exact={"exact" in item ? item.exact : false} variant="bottom" icon={NAV_ICONS[item.href]} documentNavigation={item.href === "/app/purchases"}>
                   {item.label}
                 </NavLink>
               </li>

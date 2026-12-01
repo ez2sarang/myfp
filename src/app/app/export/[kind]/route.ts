@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db/pool";
 import { listBalances } from "@/lib/db/queries/balance";
 import { listFixed } from "@/lib/db/queries/fixed";
+import { purchaseExportRows } from "@/lib/db/queries/purchases";
 import { balanceCsv, fixedCsv } from "@/lib/finance/export";
 import { seoulToday } from "@/lib/finance/dates";
+import { purchaseCsv } from "@/lib/purchases/export";
 import { requireActiveUser } from "@/lib/session";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ kind: string }> }) {
@@ -13,6 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ kin
   let body: string;
   if (kind === "fixed") body = fixedCsv(await listFixed(db, viewer.id));
   else if (kind === "balances") body = balanceCsv(await listBalances(db, viewer.id));
+  else if (kind === "purchases") body = purchaseCsv(await purchaseExportRows(db, viewer.id));
   else notFound();
   return new Response(body, {
     headers: {

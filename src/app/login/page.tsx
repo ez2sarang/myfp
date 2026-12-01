@@ -10,6 +10,7 @@ import { safeCallbackPath } from "@/lib/auth-core/callback-url";
 import { credentialsEnabled } from "@/lib/auth-core/credentials";
 import { loginMetadata, previewKind } from "@/lib/auth-core/login-preview";
 import { loginErrorMessage } from "@/lib/auth-core/login-errors";
+import { supabaseOAuthConfig } from "@/lib/auth-core/supabase-oauth";
 import { getViewer } from "@/lib/session";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
@@ -39,6 +40,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Params
     adminEmails: process.env.ADMIN_EMAILS,
     passwordHash: process.env.ADMIN_BOOTSTRAP_PASSWORD_HASH,
   });
+  const supabaseOAuth = supabaseOAuthConfig();
+  const directGoogle = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  const directKakao = Boolean(process.env.KAKAO_CLIENT_ID && process.env.KAKAO_CLIENT_SECRET);
 
   return (
     <main id="main" className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden px-5 py-12">
@@ -82,7 +86,33 @@ export default async function LoginPage({ searchParams }: { searchParams: Params
             카카오로 계속하기
           </button>
         </form>
+        {supabaseOAuth?.naverProvider ? (
+          <form action={signInWithProvider}>
+            <input type="hidden" name="provider" value="naver" />
+            <input type="hidden" name="callbackUrl" value={callbackUrl} />
+            <button type="submit" className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md bg-[#03A94D] px-4 text-base font-semibold text-[#071D11] shadow-card transition-colors hover:brightness-95">
+              <span aria-hidden="true" className="text-lg font-black">N</span>
+              네이버 로그인
+            </button>
+          </form>
+        ) : null}
       </div>
+
+      {supabaseOAuth && (directGoogle || directKakao) ? (
+        <details className="rounded-md border border-line bg-surface-2 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold">기존 계정 로그인</summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {([["google", "Google", directGoogle], ["kakao", "카카오", directKakao]] as const).map(([provider, label, enabled]) => enabled ? (
+              <form key={provider} action={signInWithProvider}>
+                <input type="hidden" name="provider" value={provider} />
+                <input type="hidden" name="legacy" value="1" />
+                <input type="hidden" name="callbackUrl" value={callbackUrl} />
+                <Button type="submit" variant="secondary">{label}</Button>
+              </form>
+            ) : null)}
+          </div>
+        </details>
+      ) : null}
 
       {showCredentials ? (
         <details className="rounded-md border border-line bg-surface-2 px-4 py-3">

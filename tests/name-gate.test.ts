@@ -119,10 +119,10 @@ test("서버 가드 배선: 대기 판정 뒤에 이름 관문, 이름 관문을
   const exportRoute = read("src/app/app/export/[kind]/route.ts");
   assert.match(exportRoute, /requireActiveUser\(/);
   assert.doesNotMatch(exportRoute, /allowNoName/);
-  // 설정 화면은 본인 계정·표시 이름·삭제만: 공유 링크·그룹·재무 조회를 하지 않는다(이름 없이 다른 데이터에 닿는 길 없음)
+  // 설정에는 본인 계정과 로그인 수단만 조회한다. 공유·그룹·재무 데이터 조회는 이름 관문을 거친다.
   const settings = read("src/app/app/settings/page.tsx");
-  assert.doesNotMatch(settings, /queries\/(share|household|fixed|balance|monthly)|listShare|getMembership|visibleToViewer|listFixed|listBalances|listPlanned/);
-  assert.deepEqual([...settings.matchAll(/from "@\/lib\/db\/queries\/([a-z-]+)"/g)].map((m) => m[1]), ["users"]);
+  assert.doesNotMatch(settings, /queries\/(share|household|fixed|balance|monthly|purchases)|listShare|getMembership|visibleToViewer|listFixed|listBalances|listPlanned|listPurchases/);
+  assert.deepEqual([...settings.matchAll(/from "@\/lib\/db\/queries\/([a-z-]+)"/g)].map((m) => m[1]).sort(), ["provision", "users"]);
 });
 
 test("이름 입력 화면: 가드 변형으로 루프 없음, 이미 이름이 있으면 돌아갈 곳으로, 저장 뒤 정규화한 next 로 이동, 오류에 입력값 없음", () => {

@@ -1,6 +1,5 @@
 // Google 프로필 → Auth.js 사용자 변환 (순수 모듈).
-// 이메일은 email_verified 가 boolean true 일 때만 사용한다. false, 누락, 문자열 "true"/"false" 같은 값은 모두 미검증으로 보고 버린다.
-// 이메일이 null 이면 ADMIN_EMAILS 와 일치해도 관리자 후보가 되지 않는다 (admin-emails.ts 의 isBootstrapAdmin).
+// Gmail 또는 같은 Google Workspace 도메인에서 Google이 검증한 주소만 이메일 연결·관리자 판정에 쓴다.
 
 import { normalizeEmail } from "./admin-emails.ts";
 
@@ -10,6 +9,7 @@ export interface GoogleProfileLike {
   name?: unknown;
   email?: unknown;
   email_verified?: unknown;
+  hd?: unknown;
   picture?: unknown;
 }
 
@@ -21,10 +21,14 @@ export interface GoogleUser {
 }
 
 export function googleProfileToUser(profile: GoogleProfileLike): GoogleUser {
+  const email = profile.email_verified === true ? normalizeEmail(profile.email) : null;
+  const domain = email?.split("@")[1];
+  const hostedDomain = typeof profile.hd === "string" ? profile.hd.trim().toLowerCase() : null;
+  const authoritative = domain === "gmail.com" || (hostedDomain !== null && domain === hostedDomain);
   return {
     id: profile.sub,
     name: typeof profile.name === "string" ? profile.name : null,
-    email: profile.email_verified === true ? normalizeEmail(profile.email) : null,
+    email: authoritative ? email : null,
     image: typeof profile.picture === "string" ? profile.picture : null,
   };
 }

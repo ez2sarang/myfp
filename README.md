@@ -10,19 +10,28 @@ myfp 는 매달·매년 나가는 고정지출(대출 이자·보험료·통신�
 
 | 영역 | 내용 |
 |------|------|
-| 공개 | 소개 페이지 `/`, 로그인 `/login`(Google·Kakao), `/privacy`, `/terms`, `/api/health` |
+| 공개 | 소개 페이지 `/`, 로그인 `/login`(Google·카카오·네이버, 서버 설정에 따름), `/privacy`, `/terms`, `/api/health` |
 | 공유 보기 `/s/<토큰>` | 로그인한 사용자(가입 대기 포함, 차단 제외)만. 비로그인은 로그인 뒤 같은 주소로 복귀 |
 | 대시보드 `/app` | 월 고정지출 합계(연 주기 항목은 ÷12 로 월 환산), 이번 달 남은 납부액, 다음 납부 D-day, 순자산, 분류 도넛 + 세부 항목(정렬·필터), 향후 12개월 막대, 30일 일정, 부채 상환 타임라인 |
 | 고정지출 `/app/fixed` | 목록(분류 필터·정렬·활성 토글·보관/삭제), 추가·수정. 남은 횟수 입력은 저장 시 종료일로 정규화 |
 | 자산·부채 `/app/assets` | 자산(현금·예금·투자·부동산·기타), 부채(대출·카드·기타, 월 상환액·금리·종료일 선택) |
+| 구매내역 `/app/purchases` | Chromium 확장 프로그램과 직접 입력, 주문 상세·수정·삭제, 통화별 합계, CSV, 자연어·음성 검색, 상품 찾기 |
 | 공유 링크 `/app/share` | 섹션 선택, 금액 표시(기본)·금액 숨기기·메모/기관명 가리기, 만료(7/30/90일·무기한), 즉시 폐기, 열람 횟수(로그인 열람, 본인 제외). 활성 링크 최대 10개 |
 | 설정 `/app/settings` | 계정 정보, CSV 내보내기, 내 데이터 전체 삭제, 계정 삭제(직접), 로그아웃 |
 | 관리 `/admin/users` | 상태별 가입자 수, 가입 대기 처리·차단·해제 (자기 자신·마지막 관리자 보호, 감사 기록) |
 
 ## 스택
 
-Next.js 16 (App Router, Turbopack) · React 19 · Auth.js 5 (Google·Kakao, JWT 세션) · PostgreSQL (`pg`) · Tailwind CSS 4 · Recharts.
+Next.js 16 (App Router, Turbopack) · React 19 · Auth.js 5와 선택적 Supabase OAuth · PostgreSQL (`pg`) · Tailwind CSS 4 · Recharts.
 의존성은 정확한 버전으로 고정하고 `package-lock.json` 을 커밋합니다.
+
+## 구매내역과 확장 프로그램
+
+[확장 프로그램 설치](extension/README.md) 후 결제가 끝난 주문상세에서 **이 주문 담기**를 누르세요. myfp에서 로그인한 뒤 주문 정보를 불러오고 확인해서 저장하면, 다른 브라우저에서도 같은 myfp 계정의 구매내역에 표시됩니다. 주문번호가 있는 경우 계정·쇼핑몰·주문번호가 같은 주문은 한 건만 저장합니다. 결제금액과 합계는 주문의 원래 통화로 확인할 수 있습니다.
+
+구매내역은 계정 소유자만 조회·수정·삭제·CSV 내보내기를 할 수 있습니다. 공개 또는 그룹 공유에는 포함되지 않습니다. 구매내역의 날짜·카드·금액 필터는 기기 내 모델을 쓸 수 없는 브라우저에서도 사용할 수 있습니다. 음성 입력은 한국어 기기 내 음성 인식을 지원할 때 제공됩니다.
+
+상품 찾기는 상품명과 지역·배송 등의 조건으로 검색합니다. 운영 서버에 `BRAVE_SEARCH_API_KEY` 또는 eBay Browse 사용 승인을 받은 `EBAY_CLIENT_ID`·`EBAY_CLIENT_SECRET`이 있으면 결과가 myfp에 표시됩니다. 키 없이 운영하면 사용자가 직접 열 수 있는 쇼핑몰 검색 링크가 표시됩니다. 로그인 공급자 등록과 기존 계정 연결 방법은 [OAuth 설정](docs/SHOPPING-OAUTH.md)을 참고하세요.
 
 ## 로컬 실행
 
@@ -52,10 +61,11 @@ npm run typecheck && npm test && npm run build && npm run scan
 | `AUTH_TRUST_HOST` | (참고) 코드에서 trustHost 를 고정한다 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth |
 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` | Kakao OAuth |
+| `SUPABASE_AUTH_URL`, `SUPABASE_AUTH_PUBLISHABLE_KEY` | Supabase OAuth 로그인 사용 설정. 네이버 추가 설정은 [OAuth 설정](docs/SHOPPING-OAUTH.md) 참고 |
 | `DATABASE_URL` | 앱 실행용 연결 (스키마 `myfp` 제한 역할) |
 | `MIGRATE_DATABASE_URL` | 마이그레이션 전용 연결 (배포 환경에는 넣지 않음) |
 | `DATABASE_CA` | (선택) DB 인증서 검증용 CA |
-| `ADMIN_EMAILS` | 관리자 이메일(쉼표 구분). 검증된 Google 이메일·비상 로그인에만 적용 |
+| `ADMIN_EMAILS` | 관리자 이메일(쉼표 구분). Google이 관리하는 검증된 주소 또는 비상 로그인에 적용 |
 | `SIGNUP_MODE` | `open`(기본, 가입 즉시 사용) 또는 `approval`(신규는 대기). 다른 값은 approval 로 처리 |
 | `MAX_ACTIVE_USERS` | 활성 사용자 상한(기본 200). 넘으면 신규 가입은 대기 |
 | `AUTH_ENABLE_CREDENTIALS`, `ADMIN_BOOTSTRAP_PASSWORD_HASH` | 비상 관리자 로그인 (기본 꺼짐) |
@@ -66,7 +76,7 @@ npm run typecheck && npm test && npm run build && npm run scan
 - **로그인 관문 2겹**: `src/proxy.ts` 가 공개 허용 목록 밖의 경로에서 세션 쿠키를 확인하고, 모든 보호 페이지·서버 액션·라우트 핸들러가 `src/lib/session.ts` 의 `requireActiveUser`/`requireAdmin` 으로 DB 기준 계정 상태를 다시 확인합니다.
 - **본인 데이터만**: 모든 사용자 데이터 쿼리는 `WHERE user_id = <세션 사용자>` 로 묶입니다. 서버 액션은 폼의 사용자 id 를 읽지 않습니다.
 - **서버 액션 CSRF 보강**: 모든 액션의 첫 문장이 `assertSameOrigin()` (Origin 필수, 같은 사이트만).
-- **가입**: 누구나 Google·카카오 로그인으로 가입하면 바로 자기 고정지출·자산·부채를 등록·수정·삭제할 수 있습니다. 내 데이터는 나만 볼 수 있고, 공유 링크로 내가 고른 범위만 읽기 전용으로 보여 줄 수 있습니다. 계정 삭제는 설정에서 직접 할 수 있습니다. `ADMIN_EMAILS` 의 검증된 Google 이메일만 관리자. Kakao 는 이메일을 쓰지 않으며 이메일로 기존 계정에 연결되지 않습니다.
+- **가입**: 운영에서 켠 로그인 수단으로 myfp 계정을 만들고 자기 고정지출·자산·부채·구매내역을 관리합니다. 기존 계정에 로그인 수단을 연결하려면 로그인한 상태에서 설정의 계정 연결을 사용합니다. 자동 이메일 연결과 `ADMIN_EMAILS`의 Google 로그인 확인에는 Google이 관리하는 검증된 Gmail 또는 Workspace 주소만 사용합니다. 계정 삭제는 설정에서 할 수 있습니다.
   남용 완화: `SIGNUP_MODE=approval` 로 바꾸면 신규 가입이 대기 상태가 되고, 활성 사용자가 `MAX_ACTIVE_USERS` 이상이면 신규 가입은 대기. 대기 계정은 관리자가 `/admin/users` 에서 처리.
 - **공유 링크**: 256비트 무작위 토큰(base64url), DB 에는 SHA-256 해시만 저장. 열람은 로그인한 사용자(active·pending)만 — 비로그인은 토큰 유효 여부와 무관하게 로그인으로, blocked 는 안내만. 로그인 사용자의 무효·만료·폐기·형식 오류는 같은 404. 금액은 기본 표시, 금액 숨김 링크는 금액·합계·비중·차트를 서버에서 빼고 항목 구성만. `noindex`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`. 쓰기 경로 없음.
 - **대기 계정**: 대기(pending)는 내 공간(`/app/*`, CSV, `/admin`)을 쓸 수 없고 공유 보기만 열 수 있다. 공유 보기 가드(`requireShareViewer`)는 별도 함수라 pending 의 `/app` 접근을 열지 않는다.

@@ -41,6 +41,14 @@ const shareHeaders = [
   { key: "Referrer-Policy", value: "no-referrer" },
 ];
 
+// 구매 검색은 다른 사이트에 검색어나 주문 식별자가 붙은 리퍼러를 보내지 않는다.
+// strict-origin 은 같은 출처 POST 에서도 CSRF 검증에 필요한 Origin 을 유지한다.
+const purchaseHeaders = [{ key: "Referrer-Policy", value: "strict-origin" }];
+const purchaseVoiceHeaders = [{
+  key: "Permissions-Policy",
+  value: "camera=(), microphone=(self), on-device-speech-recognition=(self), geolocation=(), payment=(), usb=()",
+}];
+
 // 광고(AdSense): NEXT_PUBLIC_ADSENSE_MODE=serve 이고 client 형식이 맞게 빌드한 경우에만, 가이드 글(/guide/<slug>) 하나에만 CSP 를 넓힌다.
 // 기본(off)에서는 규칙을 아예 추가하지 않아 모든 경로가 위 CSP 하나를 그대로 받는다. 판정은 src/lib/ads/config.ts 와 같다(시험으로 고정).
 // Google 은 광고 코드의 도메인이 수시로 바뀐다며 도메인 허용 목록을 공개하지 않고 nonce 기반 strict CSP 만 지원한다고 안내한다
@@ -138,6 +146,9 @@ const nextConfig: NextConfig = {
       { source: "/s/:path*", headers: shareHeaders },
       // 그룹 초대(/join/<토큰>)도 주소에 토큰이 있으므로 공유 보기와 같은 헤더(검색 제외·캐시 금지·리퍼러 없음)
       { source: "/join/:path*", headers: shareHeaders },
+      { source: "/app/purchases/:path*", headers: purchaseHeaders },
+      { source: "/app/purchases", headers: purchaseVoiceHeaders },
+      { source: "/app/purchases/discover", headers: purchaseVoiceHeaders },
       ...(adsServe() ? [{ source: "/guide/:slug", headers: [{ key: "Content-Security-Policy", value: AD_CONTENT_SECURITY_POLICY }] }] : []),
       { source: OCR_UPLOAD_PATH, headers: [{ key: "Content-Security-Policy", value: OCR_CONTENT_SECURITY_POLICY }] },
       { source: "/ocr/:path*", headers: ocrAssetHeaders },

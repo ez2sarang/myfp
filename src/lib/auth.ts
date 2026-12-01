@@ -1,8 +1,8 @@
-// Auth.js v5 설정 (JWT 세션, 공급자: Google, Kakao, 선택적 비상용 Credentials). 서버 전용.
+// Auth.js v5 JWT 세션. Supabase 로그인도 검증한 공급자 ID로 기존 myfp 사용자에 연결한다. 서버 전용.
 //  - OAuth 액세스·리프레시·ID 토큰은 저장하지 않는다 (누가 로그인했는지만 필요). 세션 JWT 에는 DB 사용자 id(uid)만 담는다.
 //  - 이름·이메일·상태·역할은 요청마다 DB 에서 읽는다 (src/lib/session.ts).
 //  - Auth.js 의 allowDangerousEmailAccountLinking 은 쓰지 않는다. 연결 규칙은 우리 쪽(auth-core/provision.ts)에 있다:
-//    Google 의 검증된 이메일(또는 비상용 관리자 로그인)만 같은 이메일의 기존 사용자에 연결되고, Kakao 는 이메일을 쓰지 않아 연결되지 않는다.
+//    기존 직접 로그인은 Google이 관리하는 검증 이메일(또는 비상용 관리자 로그인)로 같은 주소의 기존 사용자를 찾는다.
 import NextAuth, { type DefaultSession } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -14,6 +14,7 @@ import { authorizeAdminCredentials, credentialsEnabled, type CredentialEnv } fro
 import { googleProfileToUser } from "@/lib/auth-core/google-profile";
 import { hashPassword, verifyPassword } from "@/lib/auth-core/password";
 import { createAttemptLimiter } from "@/lib/auth-core/rate-limit";
+import { readSupabaseIntent, supabaseOAuthConfig, supabaseOAuthIdentity } from "@/lib/auth-core/supabase-oauth";
 import { db, withTransaction } from "@/lib/db/pool";
 import { findUserId, provisionUser } from "@/lib/db/queries/provision";
 
@@ -69,7 +70,7 @@ const providers = [
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     checks,
     account: noTokens,
-    // 검증되지 않은 이메일은 버린다 (관리자 판정에도 쓰이지 않는다). 규칙은 auth-core/google-profile.ts 에 있다.
+    // Google이 관리하고 검증한 이메일만 계정 연결과 관리자 판정에 제공한다.
     profile(profile) {
       return googleProfileToUser(profile);
     },
@@ -88,6 +89,27 @@ const providers = [
       };
     },
   }),
+  ...(supabaseOAuthConfig() ? [Credentials({
+    id: "supabase",
+    name: "Supabase OAuth",
+    credentials: { code: { type: "hidden" }, intent: { type: "hidden" } },
+    async authorize(credentials) {
+      const config = supabaseOAuthConfig();
+      if (!config) return null;
+      const intent = readSupabaseIntent(credentials?.intent, config);
+      if (!intent || intent.link) return null;
+      const identity = await supabaseOAuthIdentity(config, intent, credentials?.code);
+      if (!identity) return null;
+      const outcome = await withTransaction((tx) => provisionUser(tx, {
+        ...identity,
+        allowEmailLink: false,
+        adminEmailsRaw: process.env.ADMIN_EMAILS,
+        signupModeRaw: process.env.SIGNUP_MODE,
+        maxActiveUsersRaw: process.env.MAX_ACTIVE_USERS,
+      }));
+      return outcome.allowed ? { id: outcome.userId } : null;
+    },
+  })] : []),
   ...(credentialsEnabled(credentialEnv())
     ? [
         Credentials({
@@ -125,6 +147,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ user, account }) {
       if (!account) return false;
+      if (account.provider === "supabase") return typeof user.id === "string";
       if (account.provider === "credentials" && !credentialsEnabled(credentialEnv())) return false;
       const email = account.provider === "kakao" ? null : normalizeEmail(user.email);
       const outcome = await withTransaction((tx) =>
@@ -141,10 +164,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       );
       return outcome.allowed;
     },
-    async jwt({ token, account }) {
+    async jwt({ token, account, user }) {
       // 로그인 직후에만 DB 사용자 id 를 찾아 토큰을 새로 만든다 (이름·이메일·이미지는 담지 않는다).
       if (account) {
-        const uid = await findUserId(db, account.provider, account.providerAccountId);
+        const uid = account.provider === "supabase" ? user?.id : await findUserId(db, account.provider, account.providerAccountId);
         return uid ? { uid, sub: uid } : {};
       }
       return token;

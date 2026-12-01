@@ -4,18 +4,20 @@ import type { Db } from "../types.ts";
 import { writeAudit } from "./audit.ts";
 import { leaveHousehold } from "./household.ts";
 
-export async function deleteAllUserData(db: Db, userId: string): Promise<{ fixed: number; balances: number; shares: number }> {
+export async function deleteAllUserData(db: Db, userId: string): Promise<{ fixed: number; balances: number; shares: number; purchases: number }> {
   // 월 단위 모델(0006) 테이블은 마이그레이션이 적용된 뒤에만 있다. 있으면 함께 지운다(덮어쓰기는 고정지출보다 먼저).
-  const monthly = await db.query<{ overrides: boolean; planned: boolean }>(
-    "SELECT to_regclass('myfp.fixed_overrides') IS NOT NULL AS overrides, to_regclass('myfp.planned_expenses') IS NOT NULL AS planned",
+  const tables = await db.query<{ overrides: boolean; planned: boolean; purchases: boolean }>(
+    `SELECT to_regclass('myfp.fixed_overrides') IS NOT NULL AS overrides, to_regclass('myfp.planned_expenses') IS NOT NULL AS planned,
+      to_regclass('myfp.purchases') IS NOT NULL AS purchases`,
   );
-  if (monthly.rows[0]?.overrides === true) await db.query("DELETE FROM myfp.fixed_overrides WHERE user_id = $1", [userId]);
-  if (monthly.rows[0]?.planned === true) await db.query("DELETE FROM myfp.planned_expenses WHERE user_id = $1", [userId]);
+  if (tables.rows[0]?.overrides === true) await db.query("DELETE FROM myfp.fixed_overrides WHERE user_id = $1", [userId]);
+  if (tables.rows[0]?.planned === true) await db.query("DELETE FROM myfp.planned_expenses WHERE user_id = $1", [userId]);
+  const purchases = tables.rows[0]?.purchases === true ? await db.query("DELETE FROM myfp.purchases WHERE user_id = $1", [userId]) : null;
   const fixed = await db.query("DELETE FROM myfp.fixed_expenses WHERE user_id = $1", [userId]);
   const balances = await db.query("DELETE FROM myfp.balance_items WHERE user_id = $1", [userId]);
   const shares = await db.query("DELETE FROM myfp.share_links WHERE user_id = $1", [userId]);
   await db.query("DELETE FROM myfp.balance_snapshots WHERE user_id = $1", [userId]);
-  const counts = { fixed: fixed.rowCount ?? 0, balances: balances.rowCount ?? 0, shares: shares.rowCount ?? 0 };
+  const counts = { fixed: fixed.rowCount ?? 0, balances: balances.rowCount ?? 0, shares: shares.rowCount ?? 0, purchases: purchases?.rowCount ?? 0 };
   await writeAudit(db, { actorUserId: userId, action: "data.delete_all", targetType: "user", targetKey: userId, after: counts });
   return counts;
 }

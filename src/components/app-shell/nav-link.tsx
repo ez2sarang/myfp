@@ -13,7 +13,7 @@ const VARIANTS = {
   },
   // 모바일 하단 탭 막대: 아이콘 + 작은 이름, 활성은 아이콘 뒤 옅은 코발트 알약
   bottom: {
-    base: "group flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium leading-tight transition-colors",
+    base: "group flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-medium leading-tight transition-colors",
     on: "text-brand",
     off: "text-muted hover:text-ink",
   },
@@ -33,6 +33,7 @@ export function NavLink({
   variant = "tab",
   icon,
   className,
+  documentNavigation = false,
 }: {
   href: string;
   children: React.ReactNode;
@@ -41,18 +42,20 @@ export function NavLink({
   /** 장식용 아이콘 (서버에서 그린 요소를 넘긴다) */
   icon?: React.ReactNode;
   className?: string;
+  documentNavigation?: boolean;
 }) {
   const pathname = usePathname();
   const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
   const v = VARIANTS[variant];
+  const NavigationLink = documentNavigation ? "a" : Link;
   return (
-    <Link href={href} aria-current={active ? "page" : undefined} className={cn(v.base, active ? v.on : v.off, className)}>
+    <NavigationLink href={href} aria-current={active ? "page" : undefined} className={cn(v.base, active ? v.on : v.off, className)}>
       {icon ? (
         variant === "bottom" ? (
           <span
             aria-hidden="true"
             className={cn(
-              "flex h-7 w-12 items-center justify-center rounded-full transition-colors [&_svg]:size-[1.2rem]",
+              "flex h-7 w-full max-w-12 items-center justify-center rounded-full transition-colors [&_svg]:size-[1.2rem]",
               active ? "bg-brand-soft" : "group-hover:bg-bg-alt",
             )}
           >
@@ -65,6 +68,6 @@ export function NavLink({
         )
       ) : null}
       <span className={variant === "bottom" ? "max-w-full truncate" : undefined}>{children}</span>
-    </Link>
+    </NavigationLink>
   );
 }

@@ -94,6 +94,7 @@ const ACTION_FILES: Record<string, { guard: RegExp; actions: string[] }> = {
     actions: ["createFixedAction", "updateFixedAction", "toggleFixedActiveAction", "archiveFixedAction", "deleteFixedAction"],
   },
   "src/lib/actions/balance.ts": { guard: /requireActiveUser\(/, actions: ["createBalanceAction", "updateBalanceAction", "deleteBalanceAction"] },
+  "src/lib/actions/purchases.ts": { guard: /requireActiveUser\(/, actions: ["savePurchaseAction", "deletePurchaseAction"] },
   "src/lib/actions/share.ts": { guard: /requireActiveUser\(/, actions: ["createShareAction", "revokeShareAction"] },
   "src/lib/actions/account.ts": { guard: /requireActiveUser\(/, actions: ["updateDisplayNameAction", "deleteAllDataAction", "deleteAccountAction"] },
   "src/lib/actions/admin.ts": { guard: /requireAdmin\(/, actions: ["setUserStatusAction"] },
@@ -194,13 +195,13 @@ test("assertSameOrigin 배선: next/headers 의 헤더와 AUTH_URL 로 enforceSa
   assert.match(raw, /export async function assertSameOrigin\(\): Promise<void> \{\s*enforceSameOrigin\(await headers\(\), process\.env\.AUTH_URL, notFound\);\s*\}/);
 });
 
-test("로그인·로그아웃 서버 액션 3개도 첫 문장이 await assertSameOrigin() 이다", () => {
+test("로그인·로그아웃·계정 연결 서버 액션도 첫 문장이 await assertSameOrigin() 이다", () => {
   const code = readCode("src/components/auth/actions.ts");
   assert.match(code, /import \{ assertSameOrigin \} from "@\/lib\/http\/assert-same-origin"/);
   const actions = exportedActions(code);
   assert.deepEqual(
     actions.map((a) => a.name),
-    ["signInWithProvider", "signInWithCredentials", "signOutAction"],
+    ["signInWithProvider", "connectSocialAccount", "signInWithCredentials", "signOutAction"],
     "서버 액션 목록이 바뀌었다: 새 액션도 첫 줄에 assertSameOrigin 을 두고 이 목록에 추가한다",
   );
   for (const action of actions) {

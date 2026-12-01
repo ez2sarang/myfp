@@ -1,11 +1,11 @@
 // 관리자 부트스트랩 판정 (순수 모듈): ADMIN_EMAILS 에 있는 이메일이면서 신뢰할 수 있는 공급자일 때만 관리자 후보다.
-//  - google: 이메일이 검증된 경우에만 user.email 에 값이 들어온다 (auth.ts 의 profile 변환).
+//  - google: Google이 관리하고 검증한 이메일만 user.email 에 값이 들어온다 (google-profile.ts 의 profile 변환).
 //  - credentials: 비상용 관리자 로그인 (별도 비밀번호 해시 확인을 통과한 경우에만 여기까지 온다).
-//  - kakao: 이메일 정보를 쓰지 않으므로 어떤 경우에도 관리자 후보가 아니다.
+//  - kakao, naver: 이메일을 받지 않으며 관리자 후보에 포함되지 않는다.
 
-export type AuthProviderId = "google" | "kakao" | "credentials";
+export type AuthProviderId = "google" | "kakao" | "naver" | "credentials";
 
-export const AUTH_PROVIDERS: readonly AuthProviderId[] = ["google", "kakao", "credentials"];
+export const AUTH_PROVIDERS: readonly AuthProviderId[] = ["google", "kakao", "naver", "credentials"];
 
 export function isAuthProviderId(value: unknown): value is AuthProviderId {
   return typeof value === "string" && (AUTH_PROVIDERS as readonly string[]).includes(value);

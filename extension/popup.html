@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>myfp 구매내역</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>myfp 구매내역</h1>
+      <p>쇼핑몰의 주문완료 또는 주문상세 화면을 여세요. 읽어 온 정보는 myfp에서 확인하고 저장할 수 있습니다.</p>
+      <button id="capture" type="button">이 주문 담기</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <nav aria-label="구매내역 메뉴">
+        <a id="purchases" href="#" target="_blank" rel="noopener noreferrer">구매내역 열기</a>
+        <a id="manual" href="#" target="_blank" rel="noopener noreferrer">직접 입력</a>
+      </nav>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

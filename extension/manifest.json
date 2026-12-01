@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "myfp 구매내역",
+  "version": "0.1.0",
+  "description": "열어 둔 주문 상세에서 구매 정보를 읽어 myfp에서 확인하고 저장합니다.",
+  "minimum_chrome_version": "119",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_title": "myfp 구매내역",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "externally_connectable": {
+    "matches": ["https://myfp.pineai.dev/app/purchases/capture*"]
+  },
+  "incognito": "not_allowed"
+}
