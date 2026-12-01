@@ -6,10 +6,16 @@ import { leaveHousehold } from "./household.ts";
 
 export async function deleteAllUserData(db: Db, userId: string): Promise<{ fixed: number; balances: number; shares: number; purchases: number }> {
   // 월 단위 모델(0006) 테이블은 마이그레이션이 적용된 뒤에만 있다. 있으면 함께 지운다(덮어쓰기는 고정지출보다 먼저).
-  const tables = await db.query<{ overrides: boolean; planned: boolean; purchases: boolean }>(
+  const tables = await db.query<{ overrides: boolean; planned: boolean; purchases: boolean; shopit: boolean; seen: boolean }>(
     `SELECT to_regclass('myfp.fixed_overrides') IS NOT NULL AS overrides, to_regclass('myfp.planned_expenses') IS NOT NULL AS planned,
-      to_regclass('myfp.purchases') IS NOT NULL AS purchases`,
+      to_regclass('myfp.purchases') IS NOT NULL AS purchases, to_regclass('myfp.shopit_connections') IS NOT NULL AS shopit,
+      to_regclass('myfp.shopit_seen_orders') IS NOT NULL AS seen`,
   );
+  if (tables.rows[0]?.shopit === true) {
+    await db.query("SELECT id FROM myfp.users WHERE id = $1 FOR NO KEY UPDATE", [userId]);
+    await db.query("DELETE FROM myfp.shopit_connections WHERE user_id = $1", [userId]);
+  }
+  if (tables.rows[0]?.seen === true) await db.query("DELETE FROM myfp.shopit_seen_orders WHERE user_id = $1", [userId]);
   if (tables.rows[0]?.overrides === true) await db.query("DELETE FROM myfp.fixed_overrides WHERE user_id = $1", [userId]);
   if (tables.rows[0]?.planned === true) await db.query("DELETE FROM myfp.planned_expenses WHERE user_id = $1", [userId]);
   const purchases = tables.rows[0]?.purchases === true ? await db.query("DELETE FROM myfp.purchases WHERE user_id = $1", [userId]) : null;

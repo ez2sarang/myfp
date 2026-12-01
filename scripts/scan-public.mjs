@@ -7,6 +7,7 @@
 // 발견하면 파일:줄과 규칙 이름만 출력하고(일치한 값은 출력하지 않는다) 종료 코드 1 로 끝난다.
 // 허용 목록: 줄에 `scan-public: allow` 주석이 있으면 그 줄은 건너뛴다(가짜 예시 값에만 쓴다).
 import { execFileSync } from "node:child_process";
+import { createPublicKey } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -62,6 +63,21 @@ export function scanText(text) {
   return findings;
 }
 
+function omitManifestPublicKey(file, text) {
+  if (file !== "extension/manifest.json") return text;
+  return text.split(/\r?\n/).map((line) => {
+    const match = /^\s*"key":\s*"([A-Za-z0-9+/]+={0,2})",?\s*$/.exec(line);
+    if (!match) return line;
+    try {
+      const key = createPublicKey({ key: Buffer.from(match[1], "base64"), format: "der", type: "spki" });
+      if (key.asymmetricKeyType === "rsa" && key.export({ format: "der", type: "spki" }).toString("base64") === match[1]) return "";
+    } catch {
+      return line;
+    }
+    return line;
+  }).join("\n");
+}
+
 function main() {
   const args = process.argv.slice(2);
   const files = args.length > 0 ? args : trackedFiles();
@@ -82,7 +98,7 @@ function main() {
     } catch {
       continue;
     }
-    for (const finding of scanText(text)) problems.push(`${f}:${finding.line}: ${finding.rule}`);
+    for (const finding of scanText(omitManifestPublicKey(f, text))) problems.push(`${f}:${finding.line}: ${finding.rule}`);
   }
 
   if (problems.length > 0) {

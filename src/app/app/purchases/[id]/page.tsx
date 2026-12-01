@@ -39,6 +39,7 @@ export default async function PurchaseDetailPage({ params, searchParams }: { par
             <Detail label="할인" value={order.discount ? price(order.discount) : null} />
             <Detail label="결제수단" value={order.paymentMethod} />
             <Detail label="카드" value={[order.cardIssuer, order.cardLast4 && `•••• ${order.cardLast4}`].filter(Boolean).join(" ")} />
+            {order.shopitLabel ? <Detail label="자동 저장 브라우저" value={order.shopitLabel} /> : null}
           </dl>
           <section>
             <h2 className="mb-2 font-semibold">상품</h2>

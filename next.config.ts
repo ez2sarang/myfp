@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
+import { supabaseOAuthConfig } from "./src/lib/auth-core/supabase-oauth.ts";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -8,6 +9,7 @@ const isDev = process.env.NODE_ENV === "development";
 // (nonce 방식은 모든 페이지를 동적으로 만들어야 해서 쓰지 않는다). 개발 모드만 React 디버깅용 'unsafe-eval' 을 허용한다.
 // form-action: 로그인 서버 액션이 자바스크립트 없이 실행되면 폼 제출의 리다이렉트로 공급자 로그인 화면에 가므로 그 호스트를 허용한다.
 // img-src: Google·Kakao 프로필 사진(https)을 표시한다.
+const AUTH_FORM_ACTION = "form-action 'self' https://accounts.google.com https://kauth.kakao.com https://accounts.kakao.com";
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -17,7 +19,7 @@ const CONTENT_SECURITY_POLICY = [
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com https://kauth.kakao.com https://accounts.kakao.com",
+  AUTH_FORM_ACTION,
   "frame-ancestors 'none'",
 ].join("; ");
 
@@ -132,6 +134,16 @@ function authHost(): string[] {
   }
 }
 
+function supabaseFormRules() {
+  const config = supabaseOAuthConfig();
+  // 설정된 출처를 CSP의 한 호스트 항목으로만 삽입한다.
+  if (!config || !/^https?:\/\/(?:[a-z0-9.-]+|\[::1\])(?::\d+)?$/.test(config.authOrigin)) return [];
+  const naver = config.naverProvider ? " https://nid.naver.com" : "";
+  const value = CONTENT_SECURITY_POLICY.replace(AUTH_FORM_ACTION, `${AUTH_FORM_ACTION} ${config.authOrigin}${naver}`);
+  const headers = [{ key: "Content-Security-Policy", value }];
+  return ["/login", "/app/settings"].map((source) => ({ source, headers }));
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // 광고 켜짐 여부를 빌드 상수로 고정한다. off 빌드에서는 광고 단위(클라이언트) 코드를 불러오는 분기가 죽은 코드가 되어 번들에서 빠진다(src/components/ads/ad-slot.tsx).
@@ -143,6 +155,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      ...supabaseFormRules(),
       { source: "/s/:path*", headers: shareHeaders },
       // 그룹 초대(/join/<토큰>)도 주소에 토큰이 있으므로 공유 보기와 같은 헤더(검색 제외·캐시 금지·리퍼러 없음)
       { source: "/join/:path*", headers: shareHeaders },

@@ -29,11 +29,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Params
   const callbackUrl = safeCallbackPath(first(sp.callbackUrl));
   const error = loginErrorMessage(first(sp.error) || null);
 
-  // 이미 로그인한 사용자는 대시보드로. DB 를 읽지 못해도 로그인 화면은 보여 준다.
+  // 이미 로그인한 사용자는 요청한 페이지로 이동한다. DB를 읽지 못하면 로그인 화면을 보여 준다.
   const signedIn = await getViewer()
     .then((v) => v !== null)
     .catch(() => false);
-  if (signedIn) redirect("/app");
+  if (signedIn) redirect(callbackUrl);
 
   const showCredentials = credentialsEnabled({
     enabled: process.env.AUTH_ENABLE_CREDENTIALS,
@@ -41,6 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Params
     passwordHash: process.env.ADMIN_BOOTSTRAP_PASSWORD_HASH,
   });
   const supabaseOAuth = supabaseOAuthConfig();
+  const naverAvailable = Boolean(supabaseOAuth?.naverProvider);
   const directGoogle = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   const directKakao = Boolean(process.env.KAKAO_CLIENT_ID && process.env.KAKAO_CLIENT_SECRET);
 
@@ -86,16 +87,23 @@ export default async function LoginPage({ searchParams }: { searchParams: Params
             카카오로 계속하기
           </button>
         </form>
-        {supabaseOAuth?.naverProvider ? (
-          <form action={signInWithProvider}>
-            <input type="hidden" name="provider" value="naver" />
-            <input type="hidden" name="callbackUrl" value={callbackUrl} />
-            <button type="submit" className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md bg-[#03A94D] px-4 text-base font-semibold text-[#071D11] shadow-card transition-colors hover:brightness-95">
-              <span aria-hidden="true" className="text-lg font-black">N</span>
-              네이버 로그인
-            </button>
-          </form>
-        ) : null}
+        <form action={naverAvailable ? signInWithProvider : undefined}>
+          {naverAvailable ? (
+            <>
+              <input type="hidden" name="provider" value="naver" />
+              <input type="hidden" name="callbackUrl" value={callbackUrl} />
+            </>
+          ) : null}
+          <button
+            type={naverAvailable ? "submit" : "button"}
+            disabled={!naverAvailable}
+            className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md bg-[#03A94D] px-4 text-base font-semibold text-[#071D11] shadow-card transition-colors enabled:hover:brightness-95 disabled:cursor-not-allowed disabled:border disabled:border-line disabled:bg-surface-2 disabled:text-muted disabled:shadow-none"
+          >
+            <span aria-hidden="true" className="text-lg font-black">N</span>
+            네이버 로그인
+            {!naverAvailable ? <span className="text-xs font-medium">준비 중</span> : null}
+          </button>
+        </form>
       </div>
 
       {supabaseOAuth && (directGoogle || directKakao) ? (

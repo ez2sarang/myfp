@@ -33,6 +33,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="구매내역" description="이 계정으로 저장한 주문, 상품과 결제수단을 확인합니다." actions={
         <>
+          <Link href="/app/purchases/connections" className={buttonClass("secondary")}>자동 저장 연결</Link>
           <a href="/app/purchases/discover" className={buttonClass("secondary")}>상품 찾기</a>
           <Link href="/app/purchases/new" className={buttonClass()}>주문 등록</Link>
         </>
@@ -83,7 +84,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
               <Link href={`/app/purchases/${order.id}`} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-surface-2">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{order.merchant}{order.items[0] ? ` · ${order.items[0].name}` : ""}</p>
-                  <p className="truncate text-sm text-muted">{[order.purchasedOn, order.cardIssuer || order.paymentMethod, order.cardLast4 && `•••• ${order.cardLast4}`].filter(Boolean).join(" · ")}</p>
+                  <p className="truncate text-sm text-muted">{[order.purchasedOn, order.cardIssuer || order.paymentMethod, order.cardLast4 && `•••• ${order.cardLast4}`, order.shopitLabel && `자동 저장: ${order.shopitLabel}`].filter(Boolean).join(" · ")}</p>
                 </div>
                 <span className="shrink-0 text-sm font-semibold tabular-nums">{formatPurchaseAmount(order.total, order.currency)}</span>
               </Link>
@@ -92,7 +93,7 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Pr
         </ul>
       ) : (
         <p className="rounded-md border border-line bg-surface px-4 py-6 text-sm text-muted">
-          {page > pages ? "이 페이지에는 주문이 없습니다." : filtered ? "조건에 맞는 주문이 없습니다." : "저장된 주문이 없습니다. 확장 프로그램으로 가져오거나 주문을 직접 등록할 수 있습니다."}
+          {page > pages ? "이 페이지에는 주문이 없습니다." : filtered ? "조건에 맞는 주문이 없습니다." : "저장된 주문이 없습니다. shopit에서 브라우저와 쇼핑몰을 한 번 연결하면 결제 완료 주문이 여기에 표시됩니다."}
         </p>
       )}
       {pages > 1 || page > pages ? (

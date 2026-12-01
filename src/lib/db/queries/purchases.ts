@@ -3,7 +3,7 @@ import { isUuid, type Db } from "../types.ts";
 
 const SELECT_FIELDS = `id::text AS id, merchant, order_number AS "orderNumber", purchased_on::text AS "purchasedOn", currency,
   total::text AS total, shipping::text AS shipping, discount::text AS discount, payment_method AS "paymentMethod",
-  card_issuer AS "cardIssuer", card_last4 AS "cardLast4", items`;
+  card_issuer AS "cardIssuer", card_last4 AS "cardLast4", items, shopit_label AS "shopitLabel"`;
 
 export type Purchase = Omit<PurchaseInput, "orderNumber" | "shipping" | "discount" | "paymentMethod" | "cardIssuer" | "cardLast4"> & {
   id: string;
@@ -13,6 +13,7 @@ export type Purchase = Omit<PurchaseInput, "orderNumber" | "shipping" | "discoun
   paymentMethod: string | null;
   cardIssuer: string | null;
   cardLast4: string | null;
+  shopitLabel: string | null;
 };
 
 type Totals = { currency: string; total: string; count: number };
@@ -69,11 +70,11 @@ function values(input: PurchaseInput) {
     input.discount ?? null, input.paymentMethod || null, input.cardIssuer || null, input.cardLast4 || null, JSON.stringify(input.items)];
 }
 
-export async function createPurchase(db: Db, userId: string, input: PurchaseInput): Promise<{ id: string; duplicate: boolean } | null> {
+export async function createPurchase(db: Db, userId: string, input: PurchaseInput, shopitLabel: string | null = null): Promise<{ id: string; duplicate: boolean } | null> {
   const created = await db.query<{ id: string }>(`INSERT INTO myfp.purchases (user_id, merchant, order_number, purchased_on, currency, total,
-    shipping, discount, payment_method, card_issuer, card_last4, items)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-    ON CONFLICT (user_id, lower(merchant), lower(order_number)) WHERE order_number IS NOT NULL DO NOTHING RETURNING id::text AS id`, [userId, ...values(input)]);
+    shipping, discount, payment_method, card_issuer, card_last4, items, shopit_label)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    ON CONFLICT (user_id, lower(merchant), lower(order_number)) WHERE order_number IS NOT NULL DO NOTHING RETURNING id::text AS id`, [userId, ...values(input), shopitLabel]);
   if (created.rows[0]) return { id: created.rows[0].id, duplicate: false };
   const existing = await db.query<{ id: string }>(`SELECT id::text AS id FROM myfp.purchases WHERE user_id = $1
     AND lower(merchant) = lower($2) AND lower(order_number) = lower($3)`, [userId, input.merchant, input.orderNumber]);

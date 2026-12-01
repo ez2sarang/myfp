@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import nextConfig from "../next.config.ts";
 import {
   hashSessionCookie, readSupabaseIntent, startSupabaseOAuth, supabaseOAuthConfig, supabaseOAuthIdentity, supabaseProviderEnabled,
 } from "../src/lib/auth-core/supabase-oauth.ts";
@@ -26,6 +27,63 @@ test("Supabase 환경은 올바른 origin과 공개 키가 필요하다", () => 
   assert.equal(supabaseOAuthConfig({ ...env, AUTH_URL: "http://auth.example.test" }), null);
   assert.equal(supabaseOAuthConfig({ ...env, AUTH_URL: "http://localhost:3330" })?.siteOrigin, "http://localhost:3330");
   assert.equal(supabaseProviderEnabled(config, "naver"), false);
+});
+
+test("네이버 로그인은 준비된 공급자에서만 시작하고 shopit 연결 주소를 유지한다", () => {
+  const naverEnv = {
+    ...env,
+    SUPABASE_NAVER_PROVIDER: "custom:myfp-naver",
+    NAVER_OAUTH_CLIENT_ID: "fixture-id",
+    NAVER_OAUTH_CLIENT_SECRET: "fixture-secret",
+    NAVER_OAUTH_BRIDGE_SECRET: Buffer.alloc(32, 2).toString("base64url"),
+  };
+  const returnTo = `/app/purchases/connect?device=abcdefghijklmnopabcdefghijklmnop.${viewerId}`;
+  for (const key of ["SUPABASE_NAVER_PROVIDER", "NAVER_OAUTH_CLIENT_ID", "NAVER_OAUTH_CLIENT_SECRET", "NAVER_OAUTH_BRIDGE_SECRET"]) {
+    const partial = supabaseOAuthConfig({ ...naverEnv, [key]: undefined })!;
+    assert.equal(supabaseProviderEnabled(partial, "naver"), false);
+    assert.throws(() => startSupabaseOAuth(partial, "naver", returnTo, null));
+  }
+  const ready = supabaseOAuthConfig(naverEnv)!;
+  const flow = startSupabaseOAuth(ready, "naver", returnTo, null);
+  assert.equal(flow.url.searchParams.get("provider"), "custom:myfp-naver");
+  assert.equal(readSupabaseIntent(flow.cookie, ready)?.returnTo, returnTo);
+});
+
+test("Supabase와 네이버로 보내는 폼은 로그인 및 계정 설정 페이지에만 허용한다", async (t) => {
+  const settings = {
+    ...env,
+    SUPABASE_NAVER_PROVIDER: "custom:myfp-naver",
+    NAVER_OAUTH_CLIENT_ID: "fixture-id",
+    NAVER_OAUTH_CLIENT_SECRET: "fixture-secret",
+    NAVER_OAUTH_BRIDGE_SECRET: Buffer.alloc(32, 2).toString("base64url"),
+  };
+  const previous = new Map(Object.keys(settings).map((name) => [name, process.env[name]]));
+  t.after(() => {
+    for (const [name, value] of previous) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  Object.assign(process.env, settings);
+  const headers = async () => {
+    const rules = await nextConfig.headers?.();
+    assert.ok(rules);
+    return rules.flatMap(({ source, headers }) => headers
+      .filter(({ key, value }) => key === "Content-Security-Policy" && value.includes(env.SUPABASE_AUTH_URL))
+      .map(({ value }) => ({ source, value })));
+  };
+  const both = await headers();
+  assert.deepEqual(both.map(({ source }) => source), ["/login", "/app/settings"]);
+  for (const { value } of both) {
+    assert.ok(value.split("; ").find((directive) => directive.startsWith("form-action "))?.includes(" https://nid.naver.com"));
+    assert.match(value, /connect-src 'self';/);
+  }
+  delete process.env.NAVER_OAUTH_BRIDGE_SECRET;
+  const supabaseOnly = await headers();
+  assert.equal(supabaseOnly.length, 2);
+  for (const { value } of supabaseOnly) assert.ok(!value.includes("https://nid.naver.com"));
+  delete process.env.SUPABASE_AUTH_URL;
+  assert.deepEqual(await headers(), []);
 });
 
 test("요청의 PKCE verifier와 목적지는 서명하고 만료·변조된 의도 쿠키는 버린다", () => {

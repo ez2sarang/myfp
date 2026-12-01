@@ -1,9 +1,11 @@
 import { CAPTURE_PATH, MYFP_ORIGIN } from "./config.js";
+import { createAutoRuntime, RETRY_ALARM } from "./auto-runtime.js";
 
 const DRAFT_TTL_MS = 15 * 60 * 1000;
 const KEY_PREFIX = "purchase:";
 const NONCE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const claimed = new Set();
+const automatic = createAutoRuntime();
 
 async function removeDraftsFor(tabId) {
   const sessions = await chrome.storage.session.get(null);
@@ -61,12 +63,39 @@ async function readOrder(sender, nonce) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
-  if (message?.type !== "myfp:open-order" || sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("popup.html")) return;
-  openOrder(message.order).then(respond, () => respond({ ok: false }));
+  if (message?.type === "shopit:watch-policy") {
+    automatic.watchPolicy(sender).then(respond, () => respond({ paths: [] }));
+    return true;
+  }
+  if (message?.type === "shopit:auto-detect") {
+    automatic.detect(sender, { baseline: message.baseline === true }).then(respond, () => respond({ watch: false }));
+    return true;
+  }
+  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("popup.html")) return;
+  let result;
+  switch (message?.type) {
+    case "myfp:open-order": result = openOrder(message.order); break;
+    case "shopit:auto-status": result = automatic.status(); break;
+    case "shopit:start-pairing": result = automatic.startPairing(); break;
+    case "shopit:set-store": result = automatic.setStore(message.storeId, message.enabled); break;
+    case "shopit:add-custom-store": result = automatic.addCustomStore(message.settings); break;
+    case "shopit:remove-custom-store": result = automatic.removeCustomStore(message.storeId); break;
+    case "shopit:auto-disconnect": result = automatic.disconnect(); break;
+    default: return;
+  }
+  result.then(respond, () => respond({ ok: false }));
   return true;
 });
 
 chrome.runtime.onMessageExternal.addListener((message, sender, respond) => {
+  if (message?.type === "shopit:verify-connection") {
+    automatic.verifyPairing(sender, message.nonce).then(respond, () => respond({ ok: false }));
+    return true;
+  }
+  if (message?.type === "shopit:connect") {
+    automatic.acceptPairing(sender, message.nonce, message.token).then(respond, () => respond({ ok: false }));
+    return true;
+  }
   if (message?.type !== "myfp:read-order") return;
   readOrder(sender, message.nonce).then(respond, () => respond({ ok: false, error: "주문 정보를 가져오지 못했습니다." }));
   return true;
@@ -74,4 +103,16 @@ chrome.runtime.onMessageExternal.addListener((message, sender, respond) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   void removeDraftsFor(tabId).catch(() => {});
+  void automatic.prunePair(tabId).catch(() => {});
+});
+
+function restoreAutomaticCapture() {
+  void automatic.restore().catch(() => {});
+}
+
+chrome.runtime.onStartup.addListener(restoreAutomaticCapture);
+chrome.runtime.onInstalled.addListener(restoreAutomaticCapture);
+chrome.permissions.onRemoved.addListener(restoreAutomaticCapture);
+chrome.alarms.onAlarm.addListener(({ name }) => {
+  if (name === RETRY_ALARM) void automatic.flush().catch(() => {});
 });

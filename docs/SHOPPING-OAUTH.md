@@ -13,6 +13,8 @@ myfp 웹과 확장 프로그램은 같은 myfp 계정을 사용합니다. 웹은
 
 ## 네이버
 
+로그인 화면에 **네이버 로그인 · 준비 중**이 보이면 Supabase Auth 설정과 아래 네이버 환경 변수를 확인합니다. 웹 배포 환경에 필요한 값을 설정하고 다시 배포하면 로그인 버튼이 활성화됩니다. 확장 프로그램 소스를 업데이트한 뒤에는 확장이 여는 주소의 웹 배포에도 같은 로그인 코드와 설정이 적용됐는지 확인합니다.
+
 1. 네이버 개발자 센터에 myfp용 앱을 등록합니다. 서비스 주소와 Supabase 공급자 설정에 표시되는 콜백 주소를 등록하고, 제공 정보에서 기본 이름에 쓸 별명을 선택합니다. [네이버 로그인 개발 가이드](https://developers.naver.com/docs/login/devguide/devguide.md)
 2. 배포 환경에 `SUPABASE_NAVER_PROVIDER` (`custom:myfp-naver` 권장), `NAVER_OAUTH_CLIENT_ID`, `NAVER_OAUTH_CLIENT_SECRET`, `NAVER_OAUTH_BRIDGE_SECRET`을 추가합니다. 중계용 키를 생성할 때는 `node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))"`을 사용하고 결과는 비공개 배포 환경에 보관합니다. PoE 위키와 같은 Supabase를 쓸 경우 myfp에 구분된 공급자 이름과 시크릿을 사용합니다.
 3. Supabase Auth에서 수동 OAuth2 공급자를 다음 설정으로 추가합니다. [Supabase 커스텀 공급자 설정](https://supabase.com/docs/guides/auth/custom-oauth-providers)
@@ -28,7 +30,7 @@ myfp 웹과 확장 프로그램은 같은 myfp 계정을 사용합니다. 웹은
    | PKCE | 사용 |
    | Allow users without an email | 사용 |
 
-4. 운영 DB에 `0009_naver_account_provider.sql`을 적용합니다. 운영 설정 시 기존 로그인으로도 접속할 수 있는지 검사하고, 네이버 테스터 계정으로 최초 로그인과 재로그인을 확인합니다. 모든 네이버 계정에 공개하려면 사전 검수를 통과해야 합니다. [네이버 사전 검수](https://developers.naver.com/docs/login/verify/verify.md)
+4. 운영 DB에 `0009_naver_account_provider.sql`을 적용합니다. 배포 주소의 `/login`에서 네이버 버튼이 활성화됐는지 확인하고 기존 로그인, 네이버 테스터 계정의 최초 로그인과 재로그인, 확장 프로그램 연결 화면으로 돌아오기를 확인합니다. 모든 네이버 계정에 공개하려면 사전 검수를 통과해야 합니다. [네이버 사전 검수](https://developers.naver.com/docs/login/verify/verify.md)
 
 ## 계정 연결과 검증
 

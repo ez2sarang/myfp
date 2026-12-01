@@ -16,6 +16,7 @@ const PUBLIC_EXACT: ReadonlySet<string> = new Set([
   "/terms",
   "/guide",
   "/api/health",
+  "/api/shopit/orders", // The handler authenticates a write-only shopit bearer credential.
   "/robots.txt",
   "/sitemap.xml",
   "/favicon.ico",
