@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "shopit",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxneOt771fBqY4WPVmuEx6aZAjh3znAld7J0hfgZi8T9ZlP/MYllA9iHeCQGcMFApnol8uYhJ6FMKLLyieEiRuRM4CPO2NSQ1PinI+sZt2O3oU9/9/oK3PDBhDiB0Lr56Tkjn2WdfmXQTyVx9ks9pMVQmXYpEh5BNY7c2/g5SdRQziXkPAfT7Q99jue+8I92HPGe3xDK6I6RwD+mo/s/TdP5GMwjiYNlfNX6MVK1Iy5o6scLWN2eJSw/NYzAJySJppqyXhu+Z/UlJMC1a9uD0hr5Gf7trq7brRlTBOUfTAPDYnO7ZGICwowZBa6e4Pw/eIjmoNoA5eX5eRUUGMGgmawIDAQAB",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "연결한 쇼핑몰에서 결제 완료 주문을 감지해 myfp에 자동으로 저장합니다.",
   "minimum_chrome_version": "119",
   "icons": {

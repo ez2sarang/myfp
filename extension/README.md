@@ -43,6 +43,8 @@ Chromium 기반 브라우저에서 허용한 쇼핑몰의 결제 완료를 감�
 
 자동 저장에는 확장 프로그램이 연결하는 myfp 서버에 구매내역 및 자동 저장 API가 배포되고 `db/migrations/0010_purchase_orders.sql`과 `db/migrations/0011_shopit_automatic.sql`이 적용되어 있어야 합니다. 스토어 배포본의 확장 프로그램 ID가 압축 해제 버전과 다르면 서버의 `SHOPIT_EXTENSION_ID`에 배포본 ID를 설정합니다.
 
+shopit을 배포할 때는 `manifest.json`의 `version`을 올립니다. 기능 추가가 포함된 배포는 마이너 버전을 올리고, 버그 수정만 포함된 배포는 패치 버전을 올립니다.
+
 ## 라이선스
 
 이 확장 프로그램 디렉터리의 소스에는 [MIT 라이선스](LICENSE)가 적용됩니다.
