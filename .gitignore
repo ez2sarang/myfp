@@ -15,6 +15,7 @@ data/private/
 screenshots/
 *.png
 !public/**/*.png
+!extension/icons/shopit-*.png
 
 node_modules
 .next

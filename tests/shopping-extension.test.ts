@@ -20,6 +20,21 @@ test("extension requests only the current tab and exposes the review page", () =
   assert.deepEqual(manifest.externally_connectable.matches, ["https://myfp.pineai.dev/app/purchases/capture*"]);
 });
 
+test("shopit icons are packaged as square PNGs at each declared size", () => {
+  assert.deepEqual(Object.keys(manifest.icons), ["16", "32", "48", "128"]);
+  assert.deepEqual(Object.keys(manifest.action.default_icon), ["16", "24", "32"]);
+  for (const icons of [manifest.icons, manifest.action.default_icon]) {
+    for (const [size, filename] of Object.entries<string>(icons)) {
+      const icon = readFileSync(new URL(`../extension/${filename}`, import.meta.url));
+      assert.equal(icon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+      assert.equal(icon.readUInt32BE(16), Number(size));
+      assert.equal(icon.readUInt32BE(20), Number(size));
+    }
+  }
+  const popup = readFileSync(new URL("../extension/popup.html", import.meta.url), "utf8");
+  assert.ok(popup.includes(`src="${manifest.icons[48]}"`));
+});
+
 test("extension rejects a cancelled or unpaid order on an eligible order detail page", () => {
   const url = "https://example.com/order-details";
   function element(text: string, attributes: Record<string, string> = {}) {

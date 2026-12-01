@@ -1,5 +1,6 @@
 :root {
-  color: #19283a;
+  --accent: #234ad6;
+  color: #172342;
   background: #fff;
   font: 14px/1.5 system-ui, sans-serif;
 }
@@ -13,9 +14,18 @@ main {
   padding: 18px;
 }
 
-h1 {
-  font-size: 18px;
-  margin: 0 0 8px;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -.035em;
 }
 
 p {
@@ -30,7 +40,7 @@ button {
   border: 0;
   border-radius: 8px;
   padding: 10px;
-  background: #2354a0;
+  background: var(--accent);
   color: white;
   font: inherit;
   font-weight: 700;
@@ -43,7 +53,7 @@ button:disabled {
 }
 
 :is(a, button):focus-visible {
-  outline: solid 2px #2354a0;
+  outline: solid 2px var(--accent);
   outline-offset: 3px;
 }
 
@@ -58,5 +68,5 @@ nav {
 }
 
 a {
-  color: #2354a0;
+  color: var(--accent);
 }
