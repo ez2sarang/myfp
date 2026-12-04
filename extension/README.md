@@ -41,7 +41,7 @@ Chromium 기반 브라우저에서 허용한 쇼핑몰의 결제 완료를 감�
 
 배포용 파일은 `https://myfp.pineai.dev`에 연결됩니다. 로컬 myfp를 시험할 때는 확장 폴더 복사본의 `config.js`에서 `MYFP_ORIGIN`을 `http://localhost:3330`으로 바꿉니다. 같은 복사본의 `manifest.json`에서 `externally_connectable.matches`를 `["http://localhost/*"]`로 바꾸고, `optional_host_permissions`에 `http://localhost/*`를 추가합니다. 워커가 myfp의 실제 오리진과 경로를 다시 검증합니다. 공개 배포에는 원본 매니페스트를 사용합니다.
 
-자동 저장에는 확장 프로그램이 연결하는 myfp 서버에 구매내역 및 자동 저장 API가 배포되고 `db/migrations/0010_purchase_orders.sql`과 `db/migrations/0011_shopit_automatic.sql`이 적용되어 있어야 합니다. 스토어 배포본의 확장 프로그램 ID가 압축 해제 버전과 다르면 서버의 `SHOPIT_EXTENSION_ID`에 배포본 ID를 설정합니다.
+자동 저장에는 확장 프로그램이 연결하는 myfp 서버에 구매내역 및 자동 저장 API가 배포되고 [0010_purchases.sql](../db/migrations/0010_purchases.sql)과 [0011_shopit_automatic.sql](../db/migrations/0011_shopit_automatic.sql)이 적용되어 있어야 합니다. 스토어 배포본의 확장 프로그램 ID가 압축 해제 버전과 다르면 서버의 `SHOPIT_EXTENSION_ID`에 배포본 ID를 설정합니다.
 
 shopit을 배포할 때는 `manifest.json`의 `version`을 올립니다. 기능 추가가 포함된 배포는 마이너 버전을 올리고, 버그 수정만 포함된 배포는 패치 버전을 올립니다.
 
